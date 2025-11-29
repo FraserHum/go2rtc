@@ -233,8 +233,11 @@ func tcpHandler(conn *rtsp.Conn) {
 
 			name = conn.URL.Path[1:]
 
+			log.Debug().Str("stream", name).Str("remote_addr", conn.Connection.RemoteAddr).Msg("[rtsp] ANNOUNCE received")
+
 			stream := streams.Get(name)
 			if stream == nil {
+				log.Warn().Str("stream", name).Str("remote_addr", conn.Connection.RemoteAddr).Msg("[rtsp] ANNOUNCE rejected: stream not found (define stream with empty source [] to accept push)")
 				return
 			}
 
@@ -243,12 +246,13 @@ func tcpHandler(conn *rtsp.Conn) {
 				conn.Timeout = core.Atoi(s)
 			}
 
-			log.Debug().Str("stream", name).Msg("[rtsp] new producer")
+			log.Info().Str("stream", name).Str("remote_addr", conn.Connection.RemoteAddr).Msg("[rtsp] producer connected via ANNOUNCE")
 
 			stream.AddProducer(conn)
 
 			closer = func() {
 				stream.RemoveProducer(conn)
+				log.Info().Str("stream", name).Str("remote_addr", conn.Connection.RemoteAddr).Msg("[rtsp] producer disconnected")
 			}
 		}
 	})
